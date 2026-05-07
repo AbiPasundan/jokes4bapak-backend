@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS admin, joke_stats_daily, joke_interaction, joke, category, jenis_interaksi;
