@@ -34,23 +34,8 @@ migrate-create:
 seed:
 	go run cmd/seed/main.go
 
-# ── SQLC ───────────────────────────────────────────────────────
-.PHONY: sqlc
-
-sqlc:
-	sqlc generate
-
-# ── Helpers ────────────────────────────────────────────────────
-.PHONY: tidy test
-
-tidy:
-	go mod tidy
-
-test:
-	go test ./... -v
-
 # ── Swagger ────────────────────────────────────────────────
 .PHONY: swag init
 
 swaggo:
-	swag init -g cmd/server/main.go 
+	swag init -g cmd/api/main.go

@@ -7,6 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	_ "backend-jokes4bapak/docs"
 	"backend-jokes4bapak/internal/config"
 	"backend-jokes4bapak/internal/database"
 	"backend-jokes4bapak/internal/jobs"
@@ -16,11 +17,26 @@ import (
 	"backend-jokes4bapak/internal/modules/trending"
 	"backend-jokes4bapak/internal/routes"
 	"backend-jokes4bapak/internal/shared/logger"
+
 	"github.com/gin-gonic/gin"
 	"github.com/robfig/cron/v3"
 	"go.uber.org/zap"
 )
 
+// @title Jokes Bapak API
+// @version 1.0
+// @description This is an API for a collection of "bapak-bapak" (dad) jokes.
+// @termsOfService http://swagger.io/terms/
+// @contact.name API Support
+// @contact.url https://github.com/mrizalr/backend-jokes4bapak
+// @contact.email m.rizal.ridwan@gmail.com
+// @license.name MIT
+// @license.url https://opensource.org/licenses/MIT
+// @host localhost:3001
+// @BasePath /
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
 func main() {
 	if err := logger.Init(os.Getenv("APP_ENV")); err != nil {
 		log.Fatalf("failed to init logger: %v", err)
@@ -69,6 +85,9 @@ func main() {
 	// Router
 	r := gin.New()
 	r.Use(logger.GinMiddleware(), gin.Recovery())
+
+	// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret)
 
 	// Start server
