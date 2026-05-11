@@ -1,3 +1,4 @@
+basePath: /
 definitions:
   response.ErrorResponse:
     properties:
@@ -5,7 +6,17 @@ definitions:
         type: string
     type: object
 info:
-  contact: {}
+  contact:
+    email: m.rizal.ridwan@gmail.com
+    name: API Support
+    url: https://github.com/mrizalr/backend-jokes4bapak
+  description: This is an API for a collection of "bapak-bapak" (dad) jokes.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: http://swagger.io/terms/
+  title: Jokes Bapak API
+  version: "1.0"
 paths:
   /trending:
     get:
@@ -39,4 +50,9 @@ paths:
       summary: Get trending jokes
       tags:
       - Trending
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
 swagger: "2.0"

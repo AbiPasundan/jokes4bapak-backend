@@ -3,14 +3,17 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
-	_ "backend-jokes4bapak/docs"
+	"backend-jokes4bapak/docs"
 	"backend-jokes4bapak/internal/config"
 	"backend-jokes4bapak/internal/database"
 	"backend-jokes4bapak/internal/jobs"
+	"backend-jokes4bapak/internal/middleware"
 	"backend-jokes4bapak/internal/modules/admin"
 	"backend-jokes4bapak/internal/modules/interaction"
 	"backend-jokes4bapak/internal/modules/joke"
@@ -32,13 +35,17 @@ import (
 // @contact.email m.rizal.ridwan@gmail.com
 // @license.name MIT
 // @license.url https://opensource.org/licenses/MIT
-// @host localhost:3001
 // @BasePath /
 // @securityDefinitions.apikey BearerAuth
 // @in header
 // @name Authorization
 func main() {
-	if err := logger.Init(os.Getenv("APP_ENV")); err != nil {
+	appEnv := os.Getenv("APP_ENV")
+	if appEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	if err := logger.Init(appEnv); err != nil {
 		log.Fatalf("failed to init logger: %v", err)
 	}
 	defer logger.Sync()
@@ -84,20 +91,55 @@ func main() {
 
 	// Router
 	r := gin.New()
-	r.Use(logger.GinMiddleware(), gin.Recovery())
+	
+	_ = r.SetTrustedProxies(nil) // Disable trusted proxies by default for security
+
+	// Middleware Ordering:
+	// 1. Recovery
+	// 2. Security headers
+	// 3. CORS
+	// 4. Rate limiting
+	// 5. Logger
+	r.Use(gin.Recovery())
+	r.Use(middleware.SecurityHeaders())
+	r.Use(middleware.SetupCORS())
+	r.Use(middleware.RateLimiter())
+	r.Use(logger.GinMiddleware())
+
+	// Dynamic Swagger Configuration
+	host := os.Getenv("APP_HOST")
+	port := cfg.Port
+	if port == "" {
+		port = "3001"
+	}
+	if host == "" {
+		host = "localhost"
+	}
+
+	if appEnv == "production" {
+		docs.SwaggerInfo.Host = host // In production, omit port if using 443/80
+		docs.SwaggerInfo.Schemes = []string{"https"}
+	} else {
+		docs.SwaggerInfo.Host = host + ":" + port
+		docs.SwaggerInfo.Schemes = []string{"http"}
+	}
 
 	// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret)
 
 	// Start server
+	srv := &http.Server{
+		Addr:         ":" + port,
+		Handler:      r,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
+	}
+
 	go func() {
-		port := cfg.Port
-		if port == "" {
-			port = "3001"
-		}
 		logger.Log.Info("server starting", zap.String("port", port))
-		if err := r.Run(":" + port); err != nil {
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Log.Fatal("failed to run server", zap.Error(err))
 		}
 	}()
@@ -108,5 +150,10 @@ func main() {
 	<-quit
 
 	logger.Log.Info("shutting down server...")
+	ctxShutdown, cancelShutdown := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelShutdown()
+	if err := srv.Shutdown(ctxShutdown); err != nil {
+		logger.Log.Fatal("server forced to shutdown", zap.Error(err))
+	}
 	cancel()
 }
