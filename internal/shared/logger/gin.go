@@ -1,11 +1,36 @@
 package logger
 
 import (
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
 )
+
+var sensitiveHeaders = map[string]bool{
+	"authorization": true,
+	"cookie":        true,
+	"set-cookie":    true,
+	"x-api-key":     true,
+}
+
+// sanitizeHeaders redacts sensitive information from headers
+func sanitizeHeaders(headers http.Header) map[string]interface{} {
+	sanitized := make(map[string]interface{})
+	for k, v := range headers {
+		lowerKey := strings.ToLower(k)
+		if sensitiveHeaders[lowerKey] {
+			sanitized[k] = "[REDACTED]"
+		} else {
+			if len(v) > 0 {
+				sanitized[k] = v[0] // Simplify header values
+			}
+		}
+	}
+	return sanitized
+}
 
 // GinMiddleware creates a gin.HandlerFunc that logs HTTP requests using zap.
 func GinMiddleware() gin.HandlerFunc {
@@ -27,6 +52,7 @@ func GinMiddleware() gin.HandlerFunc {
 			zap.String("ip", c.ClientIP()),
 			zap.String("user_agent", c.Request.UserAgent()),
 			zap.Duration("latency", latency),
+			zap.Any("headers", sanitizeHeaders(c.Request.Header)),
 		}
 
 		if len(c.Errors) > 0 {
