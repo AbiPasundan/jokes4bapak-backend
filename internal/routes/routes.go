@@ -1,7 +1,7 @@
 package routes
 
 import (
-	"backend-jokes4bapak/internal/middleware"
+
 	"backend-jokes4bapak/internal/modules/admin"
 	"backend-jokes4bapak/internal/modules/interaction"
 	"backend-jokes4bapak/internal/modules/joke"
@@ -20,7 +20,6 @@ func SetupRoutes(
 	adminH *admin.Handler,
 	jwtSecret string,
 ) {
-	r.Use(middleware.CORS())
 
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
