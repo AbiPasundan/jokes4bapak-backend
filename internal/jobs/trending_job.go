@@ -23,7 +23,10 @@ func AggregateTrending(
 	trendingRepo trending.Repository,
 	interactionRepo interaction.Repository,
 ) {
-	interactions, err := interactionRepo.GetRecentInteractions(ctx, 5*time.Minute)
+	now := time.Now()
+	yesterday := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).AddDate(0, 0, -1)
+
+	interactions, err := interactionRepo.GetInteractionsSince(ctx, yesterday)
 	if err != nil {
 		logger.Log.Error("failed to get interactions", zap.Error(err))
 		return
@@ -31,7 +34,8 @@ func AggregateTrending(
 
 	grouped := make(map[int]map[time.Time]*InteractionStats)
 	for _, inter := range interactions {
-		date := inter.CreatedAt.Truncate(24 * time.Hour)
+		localTime := inter.CreatedAt.In(now.Location())
+		date := time.Date(localTime.Year(), localTime.Month(), localTime.Day(), 0, 0, 0, 0, now.Location())
 		if grouped[inter.IDJoke] == nil {
 			grouped[inter.IDJoke] = make(map[time.Time]*InteractionStats)
 		}
