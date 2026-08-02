@@ -1,7 +1,9 @@
 package config
 
 import (
+	"fmt"
 	"os"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
@@ -32,6 +34,13 @@ func Load() (*Config, error) {
 	}
 	if cfg.CronInterval == "" {
 		cfg.CronInterval = "*/5 * * * *"
+	}
+
+	if strings.TrimSpace(cfg.DatabaseURL) == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required")
+	}
+	if strings.TrimSpace(cfg.JWTSecret) == "" {
+		return nil, fmt.Errorf("JWT_SECRET is required")
 	}
 
 	return cfg, nil
