@@ -19,9 +19,11 @@ func SetupRoutes(
 	trendingH *trending.Handler,
 	adminH *admin.Handler,
 	jwtSecret string,
+	enableSwagger bool,
 ) {
-
-	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	if enableSwagger {
+		r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	}
 
 	api := r.Group("/api")
 	{
