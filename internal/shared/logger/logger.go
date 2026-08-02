@@ -7,7 +7,7 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-var Log *zap.Logger
+var Log = zap.NewNop()
 
 // Init initializes the zap logger based on the environment.
 // For "production" it uses JSON structured logging.
