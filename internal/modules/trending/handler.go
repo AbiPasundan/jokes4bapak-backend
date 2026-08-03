@@ -1,11 +1,14 @@
 package trending
 
 import (
+	"errors"
 	"net/http"
 
+	"backend-jokes4bapak/internal/shared/logger"
 	"backend-jokes4bapak/internal/shared/response"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 type Handler struct {
@@ -35,7 +38,12 @@ func (h *Handler) GetTrending(c *gin.Context) {
 
 	result, err := h.service.GetTrending(c.Request.Context(), trendType)
 	if err != nil {
-		response.Error(c, http.StatusBadRequest, err.Error())
+		if errors.Is(err, ErrInvalidTrendType) {
+			response.Error(c, http.StatusBadRequest, err.Error())
+			return
+		}
+		logger.Log.Error("failed to get trending jokes", zap.Error(err))
+		response.Error(c, http.StatusInternalServerError, "failed to get trending jokes")
 		return
 	}
 
