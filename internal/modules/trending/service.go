@@ -2,9 +2,11 @@ package trending
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"time"
 )
+
+var ErrInvalidTrendType = errors.New("invalid trend type")
 
 type Service interface {
 	GetTrending(ctx context.Context, trendType string) ([]TrendingResponse, error)
@@ -19,18 +21,21 @@ func NewService(repo Repository) Service {
 }
 
 func (s *service) GetTrending(ctx context.Context, trendType string) ([]TrendingResponse, error) {
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+
 	var startDate time.Time
 	switch trendType {
 	case "daily":
-		startDate = time.Now().AddDate(0, 0, -1)
+		startDate = today.AddDate(0, 0, -1)
 	case "weekly":
-		startDate = time.Now().AddDate(0, 0, -7)
+		startDate = today.AddDate(0, 0, -7)
 	case "monthly":
-		startDate = time.Now().AddDate(0, -1, 0)
+		startDate = today.AddDate(0, -1, 0)
 	case "all":
 		startDate = time.Time{}
 	default:
-		return nil, fmt.Errorf("invalid trend type")
+		return nil, ErrInvalidTrendType
 	}
 
 	rows, err := s.repo.GetTrendingJokes(ctx, startDate)
