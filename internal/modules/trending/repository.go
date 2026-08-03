@@ -40,5 +40,8 @@ func (r *repository) GetTrendingJokes(ctx context.Context, startDate time.Time) 
 		}
 		trends = append(trends, t)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	return trends, nil
 }
