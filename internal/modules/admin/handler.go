@@ -1,11 +1,13 @@
 package admin
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
 	"backend-jokes4bapak/internal/shared/response"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 type Handler struct {
@@ -61,6 +63,10 @@ func (h *Handler) UpdateJoke(c *gin.Context) {
 	}
 
 	if err := h.service.UpdateJoke(c.Request.Context(), id, req.KontenJoke, req.IDKategori); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			response.Error(c, http.StatusNotFound, "joke not found")
+			return
+		}
 		response.Error(c, http.StatusInternalServerError, "failed to update joke")
 		return
 	}
@@ -76,6 +82,10 @@ func (h *Handler) DeleteJoke(c *gin.Context) {
 	}
 
 	if err := h.service.DeleteJoke(c.Request.Context(), id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			response.Error(c, http.StatusNotFound, "joke not found")
+			return
+		}
 		response.Error(c, http.StatusInternalServerError, "failed to delete joke")
 		return
 	}
