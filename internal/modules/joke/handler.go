@@ -1,11 +1,13 @@
 package joke
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
 	"backend-jokes4bapak/internal/shared/response"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5"
 )
 
 type Handler struct {
@@ -19,6 +21,14 @@ func NewHandler(service Service) *Handler {
 func (h *Handler) GetJokes(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 10
+	} else if limit > 100 {
+		limit = 100
+	}
 	catID := c.Query("category")
 	search := c.Query("search")
 
@@ -28,11 +38,16 @@ func (h *Handler) GetJokes(c *gin.Context) {
 		return
 	}
 
+	totalPage := 0
+	if total > 0 {
+		totalPage = (total + limit - 1) / limit
+	}
+
 	resp := JokeListResponse{
 		Data: make([]JokeResponse, len(jokes)),
 		Meta: MetaResponse{
 			Page:      page,
-			TotalPage: (total + limit - 1) / limit,
+			TotalPage: totalPage,
 		},
 	}
 
@@ -72,6 +87,10 @@ func (h *Handler) GetJokeByID(c *gin.Context) {
 func (h *Handler) GetRandomJoke(c *gin.Context) {
 	joke, err := h.service.GetRandomJoke(c.Request.Context())
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			response.Error(c, http.StatusNotFound, "no jokes available")
+			return
+		}
 		response.Error(c, http.StatusInternalServerError, "failed to get random joke")
 		return
 	}
