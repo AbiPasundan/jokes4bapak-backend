@@ -2,10 +2,15 @@ package joke
 
 import (
 	"context"
+	"strings"
+
 	"backend-jokes4bapak/internal/shared/logger"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 )
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 type Repository interface {
 	GetJokes(ctx context.Context, catID string, search string, limit, offset int) ([]Joke, int, error)
@@ -27,7 +32,8 @@ func NewRepository(db *pgxpool.Pool) Repository {
 }
 
 func (r *repository) GetJokes(ctx context.Context, catID string, search string, limit, offset int) ([]Joke, int, error) {
-	rows, err := r.db.Query(ctx, queryGetJokes, catID, search, limit, offset)
+	escapedSearch := likeEscaper.Replace(search)
+	rows, err := r.db.Query(ctx, queryGetJokes, catID, escapedSearch, limit, offset)
 	if err != nil {
 		logger.Log.Error("database query failed", zap.Error(err), zap.String("query", "GetJokes"))
 		return nil, 0, err
@@ -42,9 +48,12 @@ func (r *repository) GetJokes(ctx context.Context, catID string, search string, 
 		}
 		jokes = append(jokes, j)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
 
 	var count int
-	err = r.db.QueryRow(ctx, queryCountJokes, catID, search).Scan(&count)
+	err = r.db.QueryRow(ctx, queryCountJokes, catID, escapedSearch).Scan(&count)
 	if err != nil {
 		logger.Log.Error("database query failed", zap.Error(err), zap.String("query", "CountJokes"))
 		return nil, 0, err
@@ -83,13 +92,25 @@ func (r *repository) CreateJoke(ctx context.Context, konten string, catID string
 }
 
 func (r *repository) UpdateJoke(ctx context.Context, id int, konten string, catID string) error {
-	_, err := r.db.Exec(ctx, queryUpdateJoke, id, konten, catID)
-	return err
+	tag, err := r.db.Exec(ctx, queryUpdateJoke, id, konten, catID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
 }
 
 func (r *repository) DeleteJoke(ctx context.Context, id int) error {
-	_, err := r.db.Exec(ctx, queryDeleteJoke, id)
-	return err
+	tag, err := r.db.Exec(ctx, queryDeleteJoke, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
 }
 
 func (r *repository) GetCategories(ctx context.Context) ([]Category, error) {
@@ -106,6 +127,9 @@ func (r *repository) GetCategories(ctx context.Context) ([]Category, error) {
 			return nil, err
 		}
 		categories = append(categories, c)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return categories, nil
 }
@@ -124,6 +148,9 @@ func (r *repository) GetJokesByCategoryID(ctx context.Context, catID string) ([]
 			return nil, err
 		}
 		jokes = append(jokes, j)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 	return jokes, nil
 }
