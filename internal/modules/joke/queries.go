@@ -6,7 +6,7 @@ const (
 		FROM joke j
 		JOIN category c ON j.id_kategori = c.id_kategori
 		WHERE (j.id_kategori = $1 OR $1 = '')
-		AND (j.konten_joke ILIKE '%' || $2 || '%' OR $2 = '')
+		AND (j.konten_joke ILIKE '%' || $2 || '%' ESCAPE '\' OR $2 = '')
 		ORDER BY j.created_at DESC
 		LIMIT $3 OFFSET $4
 	`
@@ -14,7 +14,7 @@ const (
 	queryCountJokes = `
 		SELECT COUNT(*) FROM joke j
 		WHERE (j.id_kategori = $1 OR $1 = '')
-		AND (j.konten_joke ILIKE '%' || $2 || '%' OR $2 = '')
+		AND (j.konten_joke ILIKE '%' || $2 || '%' ESCAPE '\' OR $2 = '')
 	`
 
 	queryGetJokeByID = `
