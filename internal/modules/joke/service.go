@@ -29,6 +29,8 @@ func (s *service) GetJokes(ctx context.Context, catID string, search string, pag
 	}
 	if limit < 1 {
 		limit = 10
+	} else if limit > 100 {
+		limit = 100
 	}
 	offset := (page - 1) * limit
 	return s.repo.GetJokes(ctx, catID, search, limit, offset)
