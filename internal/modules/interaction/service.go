@@ -2,9 +2,15 @@ package interaction
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	"backend-jokes4bapak/internal/modules/joke"
+)
+
+var (
+	ErrInvalidInteractionType = errors.New("invalid interaction type")
+	ErrJokeNotFound           = errors.New("joke not found")
+	ErrDuplicateInteraction   = errors.New("duplicate interaction")
 )
 
 type Service interface {
@@ -33,12 +39,12 @@ func (s *service) AddInteraction(ctx context.Context, req *InteractionRequest) e
 		}
 	}
 	if !valid {
-		return fmt.Errorf("invalid interaction type")
+		return ErrInvalidInteractionType
 	}
 
 	// Check joke exists
 	if _, err := s.jokeRepo.GetJokeByID(ctx, req.IDJoke); err != nil {
-		return fmt.Errorf("joke not found")
+		return ErrJokeNotFound
 	}
 
 	// Check duplicate
@@ -47,7 +53,7 @@ func (s *service) AddInteraction(ctx context.Context, req *InteractionRequest) e
 		return err
 	}
 	if exists {
-		return fmt.Errorf("duplicate interaction")
+		return ErrDuplicateInteraction
 	}
 
 	return s.interactionRepo.CreateInteraction(ctx, req.IDJoke, req.GuestID, req.Jenis)
