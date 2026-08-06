@@ -68,12 +68,13 @@ func main() {
 	jokeRepo := joke.NewRepository(pool)
 	interactionRepo := interaction.NewRepository(pool)
 	trendingRepo := trending.NewRepository(pool)
+	adminRepo := admin.NewRepository(pool)
 
 	// Services
 	jokeService := joke.NewService(jokeRepo)
 	interactionService := interaction.NewService(interactionRepo, jokeRepo)
 	trendingService := trending.NewService(trendingRepo)
-	adminService := admin.NewService(jokeRepo, cfg)
+	adminService := admin.NewService(adminRepo, jokeRepo, cfg)
 
 	// Handlers
 	jokeHandler := joke.NewHandler(jokeService)
@@ -83,11 +84,12 @@ func main() {
 
 	// Cron
 	c := cron.New()
-	c.AddFunc(cfg.CronInterval, func() {
-		jobs.AggregateTrending(context.Background(), trendingRepo, interactionRepo)
-	})
+	if _, err := c.AddFunc(cfg.CronInterval, func() {
+		jobs.AggregateTrending(ctx, trendingRepo, interactionRepo)
+	}); err != nil {
+		logger.Log.Fatal("failed to register cron job", zap.Error(err))
+	}
 	c.Start()
-	defer c.Stop()
 
 	// Router
 	r := gin.New()
@@ -103,7 +105,7 @@ func main() {
 	r.Use(gin.Recovery())
 	r.Use(middleware.SecurityHeaders())
 	r.Use(middleware.SetupCORS())
-	r.Use(middleware.RateLimiter())
+	r.Use(middleware.RateLimiterWithContext(ctx))
 	r.Use(logger.GinMiddleware())
 
 	// Dynamic Swagger Configuration
@@ -126,7 +128,7 @@ func main() {
 
 	// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret)
+	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret, appEnv != "production")
 
 	// Start server
 	srv := &http.Server{
@@ -156,4 +158,7 @@ func main() {
 		logger.Log.Fatal("server forced to shutdown", zap.Error(err))
 	}
 	cancel()
+
+	cronCtx := c.Stop()
+	<-cronCtx.Done()
 }
