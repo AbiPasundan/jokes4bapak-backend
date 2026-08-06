@@ -1,10 +1,13 @@
 package interaction
 
 import (
+	"errors"
 	"net/http"
 
+	"backend-jokes4bapak/internal/shared/logger"
 	"backend-jokes4bapak/internal/shared/response"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 )
 
 type Handler struct {
@@ -23,7 +26,17 @@ func (h *Handler) AddInteraction(c *gin.Context) {
 	}
 
 	if err := h.service.AddInteraction(c.Request.Context(), &req); err != nil {
-		response.Error(c, http.StatusBadRequest, err.Error())
+		switch {
+		case errors.Is(err, ErrInvalidInteractionType):
+			response.Error(c, http.StatusBadRequest, err.Error())
+		case errors.Is(err, ErrJokeNotFound):
+			response.Error(c, http.StatusNotFound, err.Error())
+		case errors.Is(err, ErrDuplicateInteraction):
+			response.Error(c, http.StatusConflict, err.Error())
+		default:
+			logger.Log.Error("failed to add interaction", zap.Error(err))
+			response.Error(c, http.StatusInternalServerError, "failed to add interaction")
+		}
 		return
 	}
 
