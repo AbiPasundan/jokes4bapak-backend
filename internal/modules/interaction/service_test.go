@@ -22,6 +22,10 @@ func (m *MockInteractionRepo) GetRecentInteractions(ctx context.Context, duratio
 	args := m.Called(ctx, duration)
 	return args.Get(0).([]Interaction), args.Error(1)
 }
+func (m *MockInteractionRepo) GetInteractionsSince(ctx context.Context, since time.Time) ([]Interaction, error) {
+	args := m.Called(ctx, since)
+	return args.Get(0).([]Interaction), args.Error(1)
+}
 
 type MockJokeRepo struct{ mock.Mock }
 
