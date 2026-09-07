@@ -4,9 +4,14 @@ import (
 	"net/http"
 	"strings"
 
+	"backend-jokes4bapak/internal/shared/auth"
 	"backend-jokes4bapak/internal/shared/response"
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
+)
+
+const (
+	ContextKeyAdminUsername = "admin_username"
+	ContextKeyAdminRole     = "admin_role"
 )
 
 func JWTAuth(secret string) gin.HandlerFunc {
@@ -25,20 +30,26 @@ func JWTAuth(secret string) gin.HandlerFunc {
 			return
 		}
 
-		tokenString := parts[1]
-		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-				return nil, http.ErrAbortHandler
-			}
-			return []byte(secret), nil
-		})
-
-		if err != nil || !token.Valid {
+		claims, err := auth.ParseJWT(secret, parts[1])
+		if err != nil {
 			response.Error(c, http.StatusUnauthorized, "invalid token")
 			c.Abort()
 			return
 		}
 
+		c.Set(ContextKeyAdminUsername, claims.Username)
+		c.Set(ContextKeyAdminRole, claims.Role)
+
+		c.Next()
+	}
+}
+
+// MaxBodyBytes limits the size of incoming request bodies to protect against oversized payloads.
+func MaxBodyBytes(maxBytes int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.Request.Body != nil {
+			c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBytes)
+		}
 		c.Next()
 	}
 }
