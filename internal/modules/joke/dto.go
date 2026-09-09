@@ -3,10 +3,11 @@ package joke
 import "time"
 
 type JokeResponse struct {
-	ID        int       `json:"id"`
-	Konten    string    `json:"konten"`
-	Kategori  string    `json:"kategori"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         int       `json:"id"`
+	Konten     string    `json:"konten"`
+	Kategori   string    `json:"kategori"`
+	IDKategori string    `json:"id_kategori"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 type JokeListResponse struct {
