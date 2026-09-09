@@ -56,7 +56,7 @@ func TestJokeHandler_GetJokes_PaginationEdgeCases(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := new(mockRepo)
 			repo.On("GetJokes", mock.Anything, "", "", tc.expectedLimit, 0).
-				Return([]Joke{{IDJoke: 1, KontenJoke: "haha"}}, 25, nil)
+				Return([]Joke{{IDJoke: 1, KontenJoke: "haha", NamaKategori: "Receh", IDKategori: "receh"}}, 25, nil)
 
 			h := NewHandler(NewService(repo))
 			r := gin.New()
@@ -73,6 +73,9 @@ func TestJokeHandler_GetJokes_PaginationEdgeCases(t *testing.T) {
 			var resp JokeListResponse
 			if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 				t.Fatalf("unmarshal failed: %v", err)
+			}
+			if len(resp.Data) != 1 || resp.Data[0].IDKategori != "receh" {
+				t.Errorf("expected id_kategori 'receh' in joke response, got %+v", resp.Data)
 			}
 			if resp.Meta.Page != tc.expectedPage {
 				t.Errorf("expected page %d, got %d", tc.expectedPage, resp.Meta.Page)
