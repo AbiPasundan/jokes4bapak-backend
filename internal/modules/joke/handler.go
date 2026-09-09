@@ -53,10 +53,11 @@ func (h *Handler) GetJokes(c *gin.Context) {
 
 	for i, j := range jokes {
 		resp.Data[i] = JokeResponse{
-			ID:        j.IDJoke,
-			Konten:    j.KontenJoke,
-			Kategori:  j.NamaKategori,
-			CreatedAt: j.CreatedAt,
+			ID:         j.IDJoke,
+			Konten:     j.KontenJoke,
+			Kategori:   j.NamaKategori,
+			IDKategori: j.IDKategori,
+			CreatedAt:  j.CreatedAt,
 		}
 	}
 
@@ -77,10 +78,11 @@ func (h *Handler) GetJokeByID(c *gin.Context) {
 	}
 
 	response.Success(c, http.StatusOK, JokeResponse{
-		ID:        joke.IDJoke,
-		Konten:    joke.KontenJoke,
-		Kategori:  joke.NamaKategori,
-		CreatedAt: joke.CreatedAt,
+		ID:         joke.IDJoke,
+		Konten:     joke.KontenJoke,
+		Kategori:   joke.NamaKategori,
+		IDKategori: joke.IDKategori,
+		CreatedAt:  joke.CreatedAt,
 	})
 }
 
@@ -96,10 +98,11 @@ func (h *Handler) GetRandomJoke(c *gin.Context) {
 	}
 
 	response.Success(c, http.StatusOK, JokeResponse{
-		ID:        joke.IDJoke,
-		Konten:    joke.KontenJoke,
-		Kategori:  joke.NamaKategori,
-		CreatedAt: joke.CreatedAt,
+		ID:         joke.IDJoke,
+		Konten:     joke.KontenJoke,
+		Kategori:   joke.NamaKategori,
+		IDKategori: joke.IDKategori,
+		CreatedAt:  joke.CreatedAt,
 	})
 }
 
@@ -136,10 +139,11 @@ func (h *Handler) GetJokesByCategoryID(c *gin.Context) {
 	resp := make([]JokeResponse, len(jokes))
 	for i, j := range jokes {
 		resp[i] = JokeResponse{
-			ID:        j.IDJoke,
-			Konten:    j.KontenJoke,
-			Kategori:  j.NamaKategori,
-			CreatedAt: j.CreatedAt,
+			ID:         j.IDJoke,
+			Konten:     j.KontenJoke,
+			Kategori:   j.NamaKategori,
+			IDKategori: j.IDKategori,
+			CreatedAt:  j.CreatedAt,
 		}
 	}
 
