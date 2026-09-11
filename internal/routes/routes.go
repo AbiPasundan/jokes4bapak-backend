@@ -1,7 +1,6 @@
 package routes
 
 import (
-
 	"backend-jokes4bapak/internal/modules/admin"
 	"backend-jokes4bapak/internal/modules/interaction"
 	"backend-jokes4bapak/internal/modules/joke"
@@ -19,6 +18,7 @@ func SetupRoutes(
 	trendingH *trending.Handler,
 	adminH *admin.Handler,
 	jwtSecret string,
+	loginRateLimiter gin.HandlerFunc,
 	enableSwagger bool,
 ) {
 	if enableSwagger {
@@ -30,6 +30,6 @@ func SetupRoutes(
 		joke.RegisterRoutes(api, jokeH)
 		interaction.RegisterRoutes(api, interactionH)
 		trending.RegisterRoutes(api, trendingH)
-		admin.RegisterRoutes(api, adminH, jwtSecret)
+		admin.RegisterRoutes(api, adminH, jwtSecret, loginRateLimiter)
 	}
 }
