@@ -54,6 +54,11 @@ func main() {
 	if err != nil {
 		logger.Log.Fatal("failed to load config", zap.Error(err))
 	}
+	if len(cfg.JWTSecret) < config.MinProductionJWTSecretLength {
+		logger.Log.Warn("JWT_SECRET is shorter than recommended minimum length",
+			zap.Int("min_length", config.MinProductionJWTSecretLength),
+		)
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -128,7 +133,8 @@ func main() {
 
 	// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret, appEnv != "production")
+	loginRateLimiter := middleware.LoginRateLimiterWithContext(ctx)
+	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret, loginRateLimiter, appEnv != "production")
 
 	// Start server
 	srv := &http.Server{
