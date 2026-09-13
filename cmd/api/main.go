@@ -134,7 +134,7 @@ func main() {
 	// r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
 	loginRateLimiter := middleware.LoginRateLimiterWithContext(ctx)
-	routes.SetupRoutes(r, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret, loginRateLimiter, appEnv != "production")
+	routes.SetupRoutes(r, pool, jokeHandler, interactionHandler, trendingHandler, adminHandler, cfg.JWTSecret, loginRateLimiter, appEnv != "production")
 
 	// Start server
 	srv := &http.Server{
